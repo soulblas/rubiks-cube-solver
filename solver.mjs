@@ -202,6 +202,8 @@ const NEXT1 = Array.from({ length: 7 }, (_, last) => {
   return Int8Array.from(out);
 });
 const NEXT2 = Array.from({ length: 7 }, (_, last) => Int8Array.from(MOVES2.filter((m) => last === 6 || ((m / 3) | 0) !== last && ((m / 3) | 0) !== last - 3)));
+/** The same list minus the phase-2 moves: used at a node already inside the subgroup. */
+const NEXT1_H = Array.from({ length: 7 }, (_, last) => Int8Array.from([...NEXT1[last]].filter((m) => !MOVES2.includes(m))));
 
 export const T = {};
 
@@ -393,8 +395,7 @@ export function solve(c, { budget = 12e6, maxPhase1 = 11, target = 16, reserve =
   const walkBudget = Math.max(1e3, budget - reserve);
   const path = new Int8Array(32);
 
-  // ---- phase 1: collect subgroup entries of depth <= maxPhase1, shortest path per phase-2 state
-  const states = new Map();
+  // ---- phase 1: collect subgroup entries of depth <= maxPhase1
   const leafPath = [], leafD1 = [], leafH2 = [], leafCoords = [];
   let walkCapped = false;
 
@@ -424,21 +425,25 @@ export function solve(c, { budget = 12e6, maxPhase1 = 11, target = 16, reserve =
       const [ud, ul, uf, par] = replay(depth);
       const urtodf = T.merge[ul * 336 + uf];
       if (urtodf >= 0) {
-        const key = ((ud * 20160 + ul) * 20160 + uf) * 48 + par * 24 + frtobr;
         const h2 = dist2of(urtodf, ud, frtobr, par);
-        const prev = states.get(key);
-        if (prev === undefined) {
-          states.set(key, leafD1.length);
+        if (depth + h2 < 30) {
           leafPath.push(Array.from(path.subarray(0, depth)));
           leafD1.push(depth);
           leafH2.push(h2);
           leafCoords.push([ud, ul, uf, frtobr, par]);
-        } else if (leafD1[prev] > depth) {
-          leafPath[prev] = Array.from(path.subarray(0, depth));
-          leafD1[prev] = depth;
-          leafH2[prev] = h2;
         }
       }
+      // a subgroup state extended by a phase-2 move only repeats a total already reachable more cheaply
+      if (depth === maxPhase1) return;
+      const nextH = NEXT1_H[last];
+      for (let k = 0; k < nextH.length; k++) {
+        const m = nextH[k];
+        path[depth] = m;
+        const nf = T.FRtoBR[frtobr * 18 + m];
+        walk(depth + 1, T.flip[flip * 18 + m], T.twist[twist * 18 + m], (nf / 24) | 0, nf, (m / 3) | 0);
+        if (walkCapped) return;
+      }
+      return;
     }
     if (depth === maxPhase1) return;
     const next = NEXT1[last];
