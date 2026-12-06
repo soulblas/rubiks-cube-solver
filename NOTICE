@@ -1,0 +1,54 @@
+rubiks-cube-solver-01 entry: two-phase search with total-length pruning, on the cube and on its inverse
+
+Attribution
+-----------
+The house baseline, make.fun's two-phase 1.0.0 (MIT), is kept verbatim under baseline/ and was this entry's starting
+point: its cube model, its two-phase coordinates, move tables and pruning tables, and its first-solution driver.
+
+two-phase 1.0.0, make.fun's own reference program (MIT, its LICENSE beside this file), is derived from:
+
+cubejs 1.3.2 (https://github.com/ldez/cubejs)
+  licence    MIT
+  copyright  Copyright (c) 2013-2017 Petri Lehtinen; Copyright (c) 2018 Ludovic Fernandez
+  used       src/cube.coffee's cubie model and face turns (cube.mjs) and src/solve.coffee's two-phase coordinates, move
+             and pruning tables and search (twophase.mjs), ported to ES modules
+
+cubejs's licence, word for word:
+
+Copyright (c) 2013-2017 Petri Lehtinen <petri@digip.org>
+Copyright (c) 2018 Ludovic Fernandez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+What is this entry's own
+------------------------
+solver.mjs keeps cubejs's coordinates, move tables and pruning tables (rebuilt on flat typed arrays so the tables
+build in about a second) and cubejs's first-solution driver (firstSolution). The rest is this entry's:
+
+  * the leaf-collecting phase-1 walk (solve): one exhaustive depth-first pass to depth 11 or 12 that keeps only the
+    shortest path to each phase-2 state, so duplicates collapse;
+  * the promise ordering (depth + phase-2 heuristic) with an iterative-deepening optimal phase-2 tail per entry,
+    bounded by the best total known;
+  * the budget split (a counted node budget per stage and per set, never clock time) and the reserve that lets a
+    phase-1 walk which does not finish still contribute the entries it reached;
+  * searching the cube and its inverse and keeping the shorter answer (main.ts);
+  * verify.mjs, which replays every answer over the instance's own cube.txt with cube.mjs.
+
+The algorithm itself is Herbert Kociemba's two-phase algorithm (https://kociemba.org/cube.htm); the contest names it
+in RULES.txt along with min2phase and the kociemba package. No code from those projects is used.

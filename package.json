@@ -1,0 +1,8 @@
+{
+  "name": "rubiks-cube-solver-01-entry",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Two-phase Rubik's cube solver entry for make.fun's rubiks-cube-solver-01 (main.ts is the entry point)",
+  "license": "MIT"
+}
